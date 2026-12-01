@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROBE_PATH = ROOT / ".github/workflows/gemini-controller-context-probe-wave284.yml"
 OBSERVER_PATH = ROOT / ".github/workflows/gemini-reusable-context-probe-wave284.yml"
 CONTROLLER_PATH = ROOT / ".github/workflows/gemini-batch-dispatch-controller.yml"
-CHILD_PATHS = (ROOT / ".github/workflows/gemini-autonomous-engineering.yml", ROOT / ".github/workflows/gemini-agent-2.yml", ROOT / ".github/workflows/gemini-agent-3.yml")
+CHILD_PATHS = (ROOT / ".github/workflows/gemini-autonomous-engineering.yml", ROOT / ".github/workflows/gemini-agent-2.yml", ROOT / ".github/workflows/gemini-agent-3.yml", ROOT / ".github/workflows/gemini-agent-4.yml")
 class GeminiCallerContextProbeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

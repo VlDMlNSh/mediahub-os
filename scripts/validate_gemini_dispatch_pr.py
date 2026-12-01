@@ -13,6 +13,7 @@ ROLE_PREFIXES = {
     "agent-1": "agent-1-contour-a",
     "agent-2": "agent-2-contract-verification",
     "agent-3": "agent-3-security-audit",
+    "agent-4": "agent-4-architecture-oss-research",
 }
 API = "https://api.github.com"
 
