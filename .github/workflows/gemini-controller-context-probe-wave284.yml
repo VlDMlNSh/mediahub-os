@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/gemini-agent-2.yml"
       - ".github/workflows/gemini-agent-3.yml"
+      - ".github/workflows/gemini-agent-4.yml"
       - ".github/workflows/gemini-autonomous-engineering.yml"
       - ".github/workflows/gemini-controller-context-probe-wave284.yml"
       - ".github/workflows/gemini-reusable-context-probe-wave284.yml"
