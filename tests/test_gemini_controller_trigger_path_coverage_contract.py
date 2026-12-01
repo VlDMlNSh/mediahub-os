@@ -17,6 +17,12 @@ class GeminiControllerTriggerPathCoverageTests(unittest.TestCase):
         paths = set(self.controller["on"]["pull_request"]["paths"])
         required = {
             ".github/workflows/gemini-batch-dispatch-controller.yml",
+            ".github/workflows/gemini-agent-4.yml",
+            "scripts/validate_gemini_dispatch_pr.py",
+            "tests/test_gemini_controller_context_probe_wave284_contract.py",
+            "tests/test_gemini_controller_positive_context_probe_wave292_contract.py",
+            "tests/test_gemini_reusable_workflow_contract.py",
+            "tests/test_gemini_dispatch_pr_provenance.py",
             ".github/workflows/gemini-workflow-contract-validation-wave284.yml",
             "tests/test_gemini_child_signed_dispatch_runtime_contract.py",
             "tests/test_gemini_transport_controller_contract.py",
