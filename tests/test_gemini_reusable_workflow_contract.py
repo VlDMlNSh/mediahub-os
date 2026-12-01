@@ -10,8 +10,9 @@ CHILD_PATHS = (
     ROOT / ".github/workflows/gemini-autonomous-engineering.yml",
     ROOT / ".github/workflows/gemini-agent-2.yml",
     ROOT / ".github/workflows/gemini-agent-3.yml",
+    ROOT / ".github/workflows/gemini-agent-4.yml",
 )
-EXPECTED_SECRETS = ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3")
+EXPECTED_SECRETS = ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY_4")
 
 
 class GeminiSignedDispatchContractTests(unittest.TestCase):
