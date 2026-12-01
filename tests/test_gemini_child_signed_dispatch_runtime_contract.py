@@ -19,6 +19,7 @@ CHILD_WORKFLOWS = (
     ".github/workflows/gemini-autonomous-engineering.yml",
     ".github/workflows/gemini-agent-2.yml",
     ".github/workflows/gemini-agent-3.yml",
+    ".github/workflows/gemini-agent-4.yml",
     ".github/workflows/gemini-fcc-independent-review-wave409.yml",
 )
 TEST_KEY = "unit-test-only-not-a-secret"
