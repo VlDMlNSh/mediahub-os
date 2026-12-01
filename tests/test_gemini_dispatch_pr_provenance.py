@@ -43,6 +43,7 @@ class DispatchPRProvenanceTests(unittest.TestCase):
         self.assertEqual(expected_branch("agent-1", DISPATCH), BRANCH)
         self.assertTrue(expected_branch("agent-2", DISPATCH).startswith("agent-2-contract-verification-"))
         self.assertTrue(expected_branch("agent-3", DISPATCH).startswith("agent-3-security-audit-"))
+        self.assertTrue(expected_branch("agent-4", DISPATCH).startswith("agent-4-architecture-oss-research-"))
         with self.assertRaisesRegex(ValueError, "UUIDv4"):
             expected_branch("agent-1", "123e4567-e89b-12d3-a456-426614174000")
 
@@ -107,6 +108,7 @@ class DispatchPRProvenanceTests(unittest.TestCase):
             ".github/workflows/gemini-autonomous-engineering.yml": "agent-1",
             ".github/workflows/gemini-agent-2.yml": "agent-2",
             ".github/workflows/gemini-agent-3.yml": "agent-3",
+            ".github/workflows/gemini-agent-4.yml": "agent-4",
         }
         for path, role in workflows.items():
             content = (root / path).read_text()
