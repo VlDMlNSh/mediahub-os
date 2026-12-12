@@ -212,13 +212,15 @@ class DispatchPRProvenanceTests(unittest.TestCase):
 
     def test_agent4_live_validation_fetches_changed_file_manifest(self):
         branch = expected_branch("agent-4", DISPATCH)
-        prs = [{
+        listed_pr = {
             "number": 123, "state": "open", "draft": True, "merged_at": None,
-            "created_at": "2026-11-15T18:00:01Z", "changed_files": 1,
+            "created_at": "2026-11-15T18:00:01Z",
             "head": {"ref": branch, "sha": "b" * 40,
                      "repo": {"full_name": REPOSITORY}},
             "base": {"ref": "main", "repo": {"full_name": REPOSITORY}},
-        }]
+        }
+        pr_detail = {**listed_pr, "changed_files": 1}
+        prs = [listed_pr]
         ref = {"ref": f"refs/heads/{branch}", "object": {"sha": "b" * 40}}
         run = {"created_at": "2026-11-15T18:00:00Z", "event": "workflow_dispatch",
                "head_branch": "main", "repository": {"full_name": REPOSITORY}}
@@ -233,6 +235,8 @@ class DispatchPRProvenanceTests(unittest.TestCase):
                 return ref
             if "/pulls?" in path:
                 return prs
+            if path.endswith("/pulls/123"):
+                return pr_detail
             if "/actions/runs/" in path:
                 return run
             if path.endswith("/pulls/123/files?per_page=100"):
@@ -241,6 +245,7 @@ class DispatchPRProvenanceTests(unittest.TestCase):
         self.assertTrue(validate_live_dispatch(
             "agent-4", DISPATCH, REPOSITORY, "12345", "test-token", fake_get
         ))
+        self.assertTrue(any(path.endswith("/pulls/123") for path in seen))
         self.assertTrue(any(path.endswith("/pulls/123/files?per_page=100") for path in seen))
 
     def test_agent4_workflow_drops_unneeded_issues_permission_and_fixes_checkpoint_path(self):
