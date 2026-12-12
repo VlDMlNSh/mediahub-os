@@ -101,5 +101,13 @@ class GeminiSignedDispatchContractTests(unittest.TestCase):
         for source in self.sources:
             self.assertIn(pattern, source)
 
+
+    def test_all_agent_roles_pin_the_free_tier_model_without_variable_override(self):
+        for index, source in enumerate(self.sources, 1):
+            with self.subTest(agent=index):
+                self.assertIn("gemini_model: 'gemini-3.5-flash-lite'", source)
+                self.assertNotIn("vars.GEMINI_MODEL", source)
+                self.assertNotIn("gemini_model: ${{", source)
+
 if __name__ == "__main__":
     unittest.main()
