@@ -67,3 +67,15 @@ Canonical MediaHub map: https://github.com/VlDMlNSh/mediahub-os/blob/docs/mediah
 - Technology watch: official Gemini CLI stable v0.73.0 was released on 2026-12-08, while the Agent 4 profile remains pinned to v0.64.0. The release includes MCP OAuth origin-consistency and shell-wrapper policy hardening. Do not silently bump: run a no-secret compatibility/install smoke and review action compatibility before changing the pin. Source: https://geminicli.com/docs/changelogs/latest/
 - Reuse decision: ADAPT the existing signed Agent 3 child workflow and controller transport; no new dependency, broker, scheduler or runner type.
 - Status: Agent 4 PR contract/code checks VERIFIED; Agent 4 runtime/credential identity NOT QUALIFIED; Contour A remains BLOCKED / NOT ACCEPTED; Contour B remains BLOCKED.
+
+
+### Pass 309 follow-up — actual GitHub PR-list response compatibility
+
+- Live read-only inspection found that GitHub `GET /pulls?state=all&head=...&base=main` does not return the `changed_files` property. The initial strict validator would therefore fail closed for real Agent 4 runs even when the PR only contained the expected checkpoint.
+- Fixed `validate_live_dispatch`: after requiring exactly one listed PR, it now fetches `GET /pulls/{number}`, verifies that the returned PR number matches, then fetches `GET /pulls/{number}/files?per_page=100`. The detail endpoint's `changed_files` is used for the count check. Empty, inconsistent or unexpected API results still fail closed.
+- The regression fixture now deliberately omits `changed_files` from the PR-list response, provides it only from the detail response, and verifies both follow-up API calls.
+- Updated source/test SHA: validator commit `3ec288cf54e714b16ef613795dcefdf97392e837`; test commit / exact code head `338fb78f19bb82e0f934e8ee27c02cf4b32d8290`.
+- Exact-head contract workflow run `48942213204` SUCCESS (job `150529627411`): actionlint v1.7.7 SUCCESS; seven test suites passed, total 59 tests, including 17 dispatch-provenance tests.
+- Exact-head controller probe `48942213315` SUCCESS; actual PR-context probe `48942213191` SUCCESS. Dispatch and readiness jobs were SKIPPED.
+- Remaining required checks at this exact head also passed: Provider Contract `48942213156`, Astra Cloud Runtime `48942213179`, AI Factory `48942213209`, Astra Verify `48942213218`.
+- Exact-head CI is now fully SUCCESS for all five ruleset-required contexts and the two no-dispatch probes. This is still CI/contract verification, not a live Agent 4 provider execution or account/quota qualification.
