@@ -80,7 +80,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      issues: read
       actions: read
     steps:
       - name: Checkout selected base for read-only workspace context
@@ -141,7 +140,7 @@ jobs:
             Read GEMINI.md from main and the named recovery checkpoint from docs/mediahub-chat-tree-map-20261012. Use the project map, bootstrap, and Master Roadmap only when a specific decision requires them; avoid loading large documents wholesale or repeating the same failed request.
             Baseline 2.0 is canonical; Baseline 1.0 is historical. Preserve historical IDs. Product State Authority remains the only canonical MediaHub product-state mutation authority. Keep Contour A separate from Contour B.
             Prioritize mature OSS reuse before custom implementation. For each candidate, record its exact upstream repository, pinned release/commit, license-file evidence and compatibility, maintenance/activity signals, security posture evidence, integration footprint, free-tier constraints, and reason to reuse/adapt/build. Compare at least two candidates when evidence permits. Never invent license, maintenance, popularity, or security claims; mark missing evidence NOT VERIFIED. Tie research to the highest-priority open Contour A blocker. Do not review Agent 1 changes created concurrently, install packages, run code, invoke providers, or change runtime/controller files.
-            Perform exactly one bounded documentation/evidence pass. Create a dedicated branch from the selected base ref, add or update one concise checkpoint, and open a Pull Request to that same base ref. Never merge or deploy.
+            Perform exactly one bounded documentation/evidence pass. Create a dedicated branch from the selected base ref and add exactly one new Markdown file at docs/checkpoints/agent-4-architecture-oss-research-${{ inputs.dispatch_id }}.md. The post-run validator rejects every other changed path, multiple files, edits/deletions, or a checkpoint over 200 added lines. Open one draft Pull Request to main. Never merge or deploy.
             For this dispatch, create a NEW branch using exactly: agent-4-architecture-oss-research-${{ inputs.dispatch_id }}. The dispatch_id is unique to this controller invocation. Never reuse, overwrite, or attach to a branch or PR from an earlier wave. If the exact new branch cannot be created, record the error and stop without attempting a PR on an existing branch. Open exactly one draft PR from this newly created branch to main.
             On a tool error, record the exact error and stop repeated guessing. If remaining tools work, publish a concise blocker checkpoint and open a PR. Never fabricate successful calls, commits, or verification.
             Do not install software, run tests or qualification, invoke additional models/providers, use credentials outside configured secrets, inspect host/runtime, alter infrastructure, run migrations, or change secrets.
