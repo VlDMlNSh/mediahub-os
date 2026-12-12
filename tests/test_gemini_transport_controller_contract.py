@@ -15,6 +15,7 @@ CHILDREN = (
     ("gemini-autonomous-engineering.yml", "GEMINI_API_KEY"),
     ("gemini-agent-2.yml", "GEMINI_API_KEY_2"),
     ("gemini-agent-3.yml", "GEMINI_API_KEY_3"),
+    ("gemini-agent-4.yml", "GEMINI_API_KEY_4"),
 )
 
 
@@ -48,7 +49,8 @@ class GeminiTransportControllerContractTests(unittest.TestCase):
         for _, source, _ in self.child_sources:
             self.assertNotIn("MEDIAHUB_GITHUB_TOKEN", source)
 
-    def test_fixed_three_workflows_receive_same_target_sha(self):
+    def test_fixed_four_workflows_receive_same_target_sha(self):
+        self.assertEqual(len(CHILDREN), 4)
         for filename, _ in CHILDREN:
             self.assertIn(filename, self.source)
         self.assertIn("target=ref[\"object\"][\"sha\"]", self.source)

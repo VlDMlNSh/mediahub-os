@@ -4,7 +4,7 @@ import unittest
 import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CONTROLLER = ROOT / ".github/workflows/gemini-batch-dispatch-controller.yml"
-CHILDREN = [ROOT / ".github/workflows/gemini-autonomous-engineering.yml", ROOT / ".github/workflows/gemini-agent-2.yml", ROOT / ".github/workflows/gemini-agent-3.yml"]
+CHILDREN = [ROOT / ".github/workflows/gemini-autonomous-engineering.yml", ROOT / ".github/workflows/gemini-agent-2.yml", ROOT / ".github/workflows/gemini-agent-3.yml", ROOT / ".github/workflows/gemini-agent-4.yml"]
 class ControllerTransportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

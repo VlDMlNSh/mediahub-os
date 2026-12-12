@@ -99,7 +99,7 @@ jobs:
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY_2 }}
           gemini_cli_version: '0.64.0'
-          gemini_model: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          gemini_model: 'gemini-3.5-flash-lite'
           workflow_name: mediahub-gemini-agent-2-contract-verification
           upload_artifacts: 'true'
           settings: |-

@@ -10,8 +10,9 @@ CHILD_PATHS = (
     ROOT / ".github/workflows/gemini-autonomous-engineering.yml",
     ROOT / ".github/workflows/gemini-agent-2.yml",
     ROOT / ".github/workflows/gemini-agent-3.yml",
+    ROOT / ".github/workflows/gemini-agent-4.yml",
 )
-EXPECTED_SECRETS = ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3")
+EXPECTED_SECRETS = ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY_4")
 
 
 class GeminiSignedDispatchContractTests(unittest.TestCase):
@@ -99,6 +100,14 @@ class GeminiSignedDispatchContractTests(unittest.TestCase):
                 self.assertIsNone(re.fullmatch(pattern, dispatch_id))
         for source in self.sources:
             self.assertIn(pattern, source)
+
+
+    def test_all_agent_roles_pin_the_free_tier_model_without_variable_override(self):
+        for index, source in enumerate(self.sources, 1):
+            with self.subTest(agent=index):
+                self.assertIn("gemini_model: 'gemini-3.5-flash-lite'", source)
+                self.assertNotIn("vars.GEMINI_MODEL", source)
+                self.assertNotIn("gemini_model: ${{", source)
 
 if __name__ == "__main__":
     unittest.main()
