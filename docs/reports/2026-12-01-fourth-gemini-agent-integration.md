@@ -79,3 +79,21 @@ Canonical MediaHub map: https://github.com/VlDMlNSh/mediahub-os/blob/docs/mediah
 - Exact-head controller probe `48942213315` SUCCESS; actual PR-context probe `48942213191` SUCCESS. Dispatch and readiness jobs were SKIPPED.
 - Remaining required checks at this exact head also passed: Provider Contract `48942213156`, Astra Cloud Runtime `48942213179`, AI Factory `48942213209`, Astra Verify `48942213218`.
 - Exact-head CI is now fully SUCCESS for all five ruleset-required contexts and the two no-dispatch probes. This is still CI/contract verification, not a live Agent 4 provider execution or account/quota qualification.
+
+
+## Pass 309 — free-tier model allowlist and four-agent contract hardening (2026-12-12)
+
+- Final implementation/test head: `22efcde6c1aea8ef641aefed8547346fa5702831`.
+- Four child workflows (Agent 1 `gemini-autonomous-engineering.yml`, Agent 2, Agent 3, Agent 4) previously read the shared `vars.GEMINI_MODEL` override with a default of `gemini-3.5-flash-lite`. This permitted arbitrary model substitution and did not prove the free-only policy.
+- Removed the variable override from all four child workflows and pinned each to `gemini-3.5-flash-lite`. Added contract coverage requiring the exact model and rejecting `vars.GEMINI_MODEL` or any expression-based override.
+- Official Google Gemini API pricing currently lists standard `gemini-3.5-flash-lite` input/output under the Free Tier at no charge. This establishes pricing for that model tier, not eligibility or remaining quota of any specific API project. Project/account entitlement still requires a separate owner-side AI Studio rate-limit/usage verification. No inference was dispatched.
+- Exact-head CI for `22efcde6c1aea8ef641aefed8547346fa5702831`:
+  - Gemini workflow contract validation run `48942530003`, job `150530653918`: SUCCESS; actionlint v1.7.7 and 60 tests (3 + 4 + 8 + 12 + 13 + 3 + 17).
+  - Controller no-secret PR probe `48942530022`: SUCCESS; readiness and child dispatch jobs SKIPPED.
+  - PR caller-context probe `48942529999`: SUCCESS.
+  - Required status checks: Provider Contract `48942530013`, Astra Cloud Runtime `48942529978`, AI Factory `48942530069`, Astra Verify `48942530016` — SUCCESS.
+- Agent 4 provenance restrictions remain active: one added Markdown checkpoint bound to dispatch UUID; no more than 200 added lines; zero deletions; no extra files. PR-detail endpoint is queried because GitHub PR-list responses omit `changed_files`.
+- Current PR #760 head: `22efcde6c1aea8ef641aefed8547346fa5702831`; base `main` @ `1694cde38c7b7d69baf9676b4908c1bb6e197fbe`; OPEN / DRAFT / UNMERGED; formal reviews 0.
+- No Agent 4/any Gemini child dispatch, provider/model inference, secret-value reads, merge or deployment. `GEMINI_API_KEY_4` presence, four account identities, independent quota domains, and controller batch-flag readiness remain NOT VERIFIED.
+- Technology watch: official Gemini CLI v0.73.0 released 2026-12-08; Agent child workflows still pin CLI `0.64.0`. Upgrade deferred pending no-secret version/compatibility smoke and upstream action review.
+- Status: four-role model allowlist and Agent 4 PR-scope contract VERIFIED by CI; live provider/account qualification NOT VERIFIED. Contour A remains BLOCKED / NOT ACCEPTED; Contour B BLOCKED.
