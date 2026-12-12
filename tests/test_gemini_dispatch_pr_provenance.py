@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 import yaml
 from scripts.validate_gemini_dispatch_pr import (
-    expected_branch, validate_dispatch_pr, validate_live_dispatch,
+    expected_branch, validate_agent4_commit_provenance, validate_dispatch_pr, validate_live_dispatch,
 )
 
 DISPATCH = "123e4567-e89b-42d3-a456-426614174000"
@@ -138,7 +138,7 @@ class DispatchPRProvenanceTests(unittest.TestCase):
         self.assertTrue(all(item[1] == "test-token" for item in seen))
 
 
-    def validate_agent4(self, changed_files=None, prs=None, ref=None, run=None):
+    def validate_agent4(self, changed_files=None, prs=None, ref=None, run=None, branch_commit=None):
         dispatch = DISPATCH
         branch = expected_branch("agent-4", dispatch)
         good_prs = [{
@@ -165,12 +165,16 @@ class DispatchPRProvenanceTests(unittest.TestCase):
             "additions": 24,
             "deletions": 0,
         }] if changed_files is None else changed_files
+        commit = {
+            "sha": "b" * 40,
+            "parents": [{"sha": "c" * 40}],
+        } if branch_commit is None else branch_commit
         return validate_dispatch_pr(
             "agent-4", dispatch, REPOSITORY, branch,
             good_prs if prs is None else prs,
             good_ref if ref is None else ref,
             good_run if run is None else run,
-            files,
+            files, commit, "c" * 40,
         )
 
     def test_agent4_accepts_only_one_new_dispatch_bound_checkpoint(self):
@@ -210,6 +214,28 @@ class DispatchPRProvenanceTests(unittest.TestCase):
                 "status": "added", "additions": 20, "deletions": 1,
             }])
 
+    def test_agent4_requires_one_direct_parent_equal_to_target_sha(self):
+        self.assertTrue(validate_agent4_commit_provenance(
+            "c" * 40, "b" * 40,
+            {"sha": "b" * 40, "parents": [{"sha": "c" * 40}]},
+        ))
+        invalid_commits = [
+            {"sha": "b" * 40, "parents": [{"sha": "d" * 40}]},
+            {"sha": "b" * 40, "parents": []},
+            {"sha": "b" * 40, "parents": [{"sha": "c" * 40}, {"sha": "d" * 40}]},
+            {"sha": "a" * 40, "parents": [{"sha": "c" * 40}]},
+        ]
+        for commit in invalid_commits:
+            with self.subTest(commit=commit):
+                with self.assertRaisesRegex(ValueError, "direct child of immutable target SHA|does not match"):
+                    validate_agent4_commit_provenance("c" * 40, "b" * 40, commit)
+        with self.assertRaisesRegex(ValueError, "missing or malformed"):
+            validate_agent4_commit_provenance(None, "b" * 40, {"sha": "b" * 40, "parents": [{"sha": "c" * 40}]})
+
+    def test_agent4_rejects_wrong_branch_parent_in_dispatch_validation(self):
+        with self.assertRaisesRegex(ValueError, "direct child of immutable target SHA"):
+            self.validate_agent4(branch_commit={"sha": "b" * 40, "parents": [{"sha": "d" * 40}]})
+
     def test_agent4_live_validation_fetches_changed_file_manifest(self):
         branch = expected_branch("agent-4", DISPATCH)
         listed_pr = {
@@ -241,10 +267,14 @@ class DispatchPRProvenanceTests(unittest.TestCase):
                 return run
             if path.endswith("/pulls/123/files?per_page=100"):
                 return files
+            if path.endswith("/commits/" + "b" * 40):
+                return {"sha": "b" * 40, "parents": [{"sha": "c" * 40}]}
             raise AssertionError("unexpected API path")
         self.assertTrue(validate_live_dispatch(
-            "agent-4", DISPATCH, REPOSITORY, "12345", "test-token", fake_get
+            "agent-4", DISPATCH, REPOSITORY, "12345", "test-token",
+            fake_get, target_sha="c" * 40,
         ))
+        self.assertTrue(any(path.endswith("/commits/" + "b" * 40) for path in seen))
         self.assertTrue(any(path.endswith("/pulls/123") for path in seen))
         self.assertTrue(any(path.endswith("/pulls/123/files?per_page=100") for path in seen))
 
@@ -261,6 +291,13 @@ class DispatchPRProvenanceTests(unittest.TestCase):
             source,
         )
         self.assertIn("validate_gemini_dispatch_pr.py --role agent-4", source)
+        self.assertIn('--target-sha "$TARGET_SHA"', source)
+        self.assertIn("Create Agent 4 output branch at immutable target SHA", source)
+        self.assertIn('"sha": target_sha', source)
+        tools_start = source.index('"includeTools": [')
+        tools_end = source.index(']', tools_start)
+        self.assertNotIn('"create_branch"', source[tools_start:tools_end])
+        self.assertIn("Pre-created output branch: ${{ env.AGENT4_OUTPUT_BRANCH }}", source)
 
 if __name__ == "__main__":
     unittest.main()
