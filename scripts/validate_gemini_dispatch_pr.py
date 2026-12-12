@@ -115,7 +115,14 @@ def validate_live_dispatch(role, dispatch_id, repository, run_id, token, api_get
     if role == "agent-4":
         if not isinstance(prs, list) or len(prs) != 1 or not isinstance(prs[0].get("number"), int):
             raise ValueError("Agent 4 requires one resolvable draft PR before file validation")
-        changed_files = api_get(f"/repos/{repository}/pulls/{prs[0]['number']}/files?per_page=100", token)
+        pr_number = prs[0]["number"]
+        # The list endpoint omits changed_files; retrieve the canonical detail
+        # record and use it for the strict one-file check.
+        pr_detail = api_get(f"/repos/{repository}/pulls/{pr_number}", token)
+        if not isinstance(pr_detail, dict) or pr_detail.get("number") != pr_number:
+            raise ValueError("Agent 4 PR detail response does not match the listed PR")
+        prs = [pr_detail]
+        changed_files = api_get(f"/repos/{repository}/pulls/{pr_number}/files?per_page=100", token)
     return validate_dispatch_pr(role, dispatch_id, repository, branch, prs, ref, run, changed_files)
 
 
