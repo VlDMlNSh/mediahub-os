@@ -42,3 +42,28 @@ Adapt the existing HMAC-authorized Agent 3 child workflow and current controller
 - Exact-head CI, formal review and independent security review: pending / NOT VERIFIED.
 
 Canonical MediaHub map: https://github.com/VlDMlNSh/mediahub-os/blob/docs/mediahub-chat-tree-map-20261012/docs/architecture/MEDIAHUB-CHAT-TREE-MAP.md
+
+
+## Pass 309 — dispatch PR scope hardening and exact-head verification (2026-12-12)
+
+- Reviewed immutable base `main` SHA: `1694cde38c7b7d69baf9676b4908c1bb6e197fbe`.
+- Updated implementation head: `936701f456f260dde3e77c6c28d88c5626121183`.
+- Security finding: the original Agent 4 child job exposed `issues: read` although the configured GitHub MCP allowlist and provenance validator do not need it; the post-run validator checked branch/PR identity but did not enforce the Agent 4 documentation-only scope.
+- Remediation:
+  - Removed the unused `issues: read` permission. Agent 4 job retains only `contents: write`, `pull-requests: write`, and `actions: read` for branch/file creation, draft PR creation, and own-run provenance lookup.
+  - Extended `validate_gemini_dispatch_pr.py` so Agent 4 must create exactly one new file at `docs/checkpoints/agent-4-architecture-oss-research-<dispatch UUID>.md`.
+  - Enforced PR `changed_files == 1`, one-file API manifest, exact dispatch-bound path, `status == added`, 1–200 added lines, and zero deletions. Runtime, workflow, source, migration, extra-file and update attempts fail closed.
+  - Added negative and positive unit fixtures, including the live API file-manifest lookup path.
+- Exact-head CI for `936701f456f260dde3e77c6c28d88c5626121183`:
+  - Gemini workflow contract validation run `48942013266`: SUCCESS; job `150528979461`.
+  - actionlint `v1.7.7`: SUCCESS.
+  - Test suites: 3 + 4 + 7 + 12 + 13 + 3 + 17 = 59 tests, all SUCCESS. Agent 4 provenance suite: 17 tests.
+  - Controller PR probe run `48942013227`: SUCCESS; non-launching probe and context assertion passed; readiness and dispatch jobs SKIPPED.
+  - Other required checks: AI Factory `48942013250`, Provider Contract `48942013248`, Astra Verify `48942013288`, Astra Cloud Runtime `48942013220` — SUCCESS.
+  - Additional PR caller-context probe `48942013237`: SUCCESS.
+- PR #760 remains OPEN / DRAFT / UNMERGED; formal reviews: 0. No Agent 4 dispatch, no Gemini invocation, no provider request, no secret value read, no merge or deployment.
+- Credential metadata, presence of `GEMINI_API_KEY_4`, distinct upstream account identity and quota separation remain NOT VERIFIED. The controller's batch flag/secret readiness metadata was not read; dispatch remains disabled.
+- Trusted-main no-secret probe is still NOT RUN in this pass. The successful probe was attached to the PR merge ref and correctly verified that a PR controller is untrusted.
+- Technology watch: official Gemini CLI stable v0.73.0 was released on 2026-12-08, while the Agent 4 profile remains pinned to v0.64.0. The release includes MCP OAuth origin-consistency and shell-wrapper policy hardening. Do not silently bump: run a no-secret compatibility/install smoke and review action compatibility before changing the pin. Source: https://geminicli.com/docs/changelogs/latest/
+- Reuse decision: ADAPT the existing signed Agent 3 child workflow and controller transport; no new dependency, broker, scheduler or runner type.
+- Status: Agent 4 PR contract/code checks VERIFIED; Agent 4 runtime/credential identity NOT QUALIFIED; Contour A remains BLOCKED / NOT ACCEPTED; Contour B remains BLOCKED.
