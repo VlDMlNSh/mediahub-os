@@ -33,7 +33,7 @@ def _timestamp(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def validate_dispatch_pr(role, dispatch_id, repository, branch_name, prs, ref, run):
+def validate_dispatch_pr(role, dispatch_id, repository, branch_name, prs, ref, run, changed_files=None):
     expected = expected_branch(role, dispatch_id)
     if branch_name != expected:
         raise ValueError("branch does not match current dispatch ID")
@@ -68,6 +68,20 @@ def validate_dispatch_pr(role, dispatch_id, repository, branch_name, prs, ref, r
         raise ValueError("workflow run repository mismatch")
     if _timestamp(pr.get("created_at")) < _timestamp((run or {}).get("created_at")):
         raise ValueError("PR predates this workflow dispatch")
+    if role == "agent-4":
+        expected_path = f"docs/checkpoints/agent-4-architecture-oss-research-{dispatch_id}.md"
+        if pr.get("changed_files") != 1:
+            raise ValueError("Agent 4 PR must contain exactly one changed file")
+        if not isinstance(changed_files, list) or len(changed_files) != 1:
+            raise ValueError("Agent 4 PR changed-file manifest must contain exactly one entry")
+        file_entry = changed_files[0]
+        if file_entry.get("filename") != expected_path or file_entry.get("status") != "added":
+            raise ValueError("Agent 4 PR may only add its dispatch-bound architecture checkpoint")
+        additions = file_entry.get("additions")
+        if not isinstance(additions, int) or not 1 <= additions <= 200:
+            raise ValueError("Agent 4 checkpoint must contain between 1 and 200 added lines")
+        if file_entry.get("deletions") != 0:
+            raise ValueError("Agent 4 checkpoint must not delete existing content")
     return True
 
 
@@ -97,7 +111,12 @@ def validate_live_dispatch(role, dispatch_id, repository, run_id, token, api_get
         token,
     )
     run = api_get(f"/repos/{repository}/actions/runs/{run_id}", token)
-    return validate_dispatch_pr(role, dispatch_id, repository, branch, prs, ref, run)
+    changed_files = None
+    if role == "agent-4":
+        if not isinstance(prs, list) or len(prs) != 1 or not isinstance(prs[0].get("number"), int):
+            raise ValueError("Agent 4 requires one resolvable draft PR before file validation")
+        changed_files = api_get(f"/repos/{repository}/pulls/{prs[0]['number']}/files?per_page=100", token)
+    return validate_dispatch_pr(role, dispatch_id, repository, branch, prs, ref, run, changed_files)
 
 
 def main():
