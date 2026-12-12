@@ -1,6 +1,7 @@
 """Adversarial tests for dispatch-owned Gemini branch and PR provenance."""
 import unittest
 from pathlib import Path
+import yaml
 from scripts.validate_gemini_dispatch_pr import (
     expected_branch, validate_dispatch_pr, validate_live_dispatch,
 )
@@ -136,6 +137,125 @@ class DispatchPRProvenanceTests(unittest.TestCase):
         self.assertEqual(len(seen), 3)
         self.assertTrue(all(item[1] == "test-token" for item in seen))
 
+
+    def validate_agent4(self, changed_files=None, prs=None, ref=None, run=None):
+        dispatch = DISPATCH
+        branch = expected_branch("agent-4", dispatch)
+        good_prs = [{
+            "number": 123,
+            "state": "open",
+            "draft": True,
+            "merged_at": None,
+            "created_at": "2026-11-15T18:00:01Z",
+            "changed_files": 1,
+            "head": {"ref": branch, "sha": "b" * 40,
+                     "repo": {"full_name": REPOSITORY}},
+            "base": {"ref": "main", "repo": {"full_name": REPOSITORY}},
+        }]
+        good_ref = {"ref": f"refs/heads/{branch}", "object": {"sha": "b" * 40}}
+        good_run = {
+            "created_at": "2026-11-15T18:00:00Z",
+            "event": "workflow_dispatch",
+            "head_branch": "main",
+            "repository": {"full_name": REPOSITORY},
+        }
+        files = [{
+            "filename": f"docs/checkpoints/agent-4-architecture-oss-research-{dispatch}.md",
+            "status": "added",
+            "additions": 24,
+            "deletions": 0,
+        }] if changed_files is None else changed_files
+        return validate_dispatch_pr(
+            "agent-4", dispatch, REPOSITORY, branch,
+            good_prs if prs is None else prs,
+            good_ref if ref is None else ref,
+            good_run if run is None else run,
+            files,
+        )
+
+    def test_agent4_accepts_only_one_new_dispatch_bound_checkpoint(self):
+        self.assertTrue(self.validate_agent4())
+
+    def test_agent4_rejects_runtime_or_workflow_changes(self):
+        with self.assertRaisesRegex(ValueError, "may only add"):
+            self.validate_agent4(changed_files=[{
+                "filename": ".github/workflows/gemini-agent-4.yml",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 0,
+            }])
+
+    def test_agent4_rejects_multiple_changed_files(self):
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            self.validate_agent4(changed_files=[
+                {"filename": f"docs/checkpoints/agent-4-architecture-oss-research-{DISPATCH}.md",
+                 "status": "added", "additions": 20, "deletions": 0},
+                {"filename": "README.md", "status": "modified", "additions": 1, "deletions": 0},
+            ])
+
+    def test_agent4_rejects_wrong_dispatch_path_updates_and_oversized_checkpoint(self):
+        with self.assertRaisesRegex(ValueError, "dispatch-bound"):
+            self.validate_agent4(changed_files=[{
+                "filename": "docs/checkpoints/agent-4-architecture-oss-research-other.md",
+                "status": "added", "additions": 20, "deletions": 0,
+            }])
+        with self.assertRaisesRegex(ValueError, "must contain between 1 and 200"):
+            self.validate_agent4(changed_files=[{
+                "filename": f"docs/checkpoints/agent-4-architecture-oss-research-{DISPATCH}.md",
+                "status": "added", "additions": 201, "deletions": 0,
+            }])
+        with self.assertRaisesRegex(ValueError, "must not delete"):
+            self.validate_agent4(changed_files=[{
+                "filename": f"docs/checkpoints/agent-4-architecture-oss-research-{DISPATCH}.md",
+                "status": "added", "additions": 20, "deletions": 1,
+            }])
+
+    def test_agent4_live_validation_fetches_changed_file_manifest(self):
+        branch = expected_branch("agent-4", DISPATCH)
+        prs = [{
+            "number": 123, "state": "open", "draft": True, "merged_at": None,
+            "created_at": "2026-11-15T18:00:01Z", "changed_files": 1,
+            "head": {"ref": branch, "sha": "b" * 40,
+                     "repo": {"full_name": REPOSITORY}},
+            "base": {"ref": "main", "repo": {"full_name": REPOSITORY}},
+        }]
+        ref = {"ref": f"refs/heads/{branch}", "object": {"sha": "b" * 40}}
+        run = {"created_at": "2026-11-15T18:00:00Z", "event": "workflow_dispatch",
+               "head_branch": "main", "repository": {"full_name": REPOSITORY}}
+        files = [{
+            "filename": f"docs/checkpoints/agent-4-architecture-oss-research-{DISPATCH}.md",
+            "status": "added", "additions": 24, "deletions": 0,
+        }]
+        seen = []
+        def fake_get(path, token):
+            seen.append(path)
+            if "/git/ref/" in path:
+                return ref
+            if "/pulls?" in path:
+                return prs
+            if "/actions/runs/" in path:
+                return run
+            if path.endswith("/pulls/123/files?per_page=100"):
+                return files
+            raise AssertionError("unexpected API path")
+        self.assertTrue(validate_live_dispatch(
+            "agent-4", DISPATCH, REPOSITORY, "12345", "test-token", fake_get
+        ))
+        self.assertTrue(any(path.endswith("/pulls/123/files?per_page=100") for path in seen))
+
+    def test_agent4_workflow_drops_unneeded_issues_permission_and_fixes_checkpoint_path(self):
+        source = (Path(__file__).resolve().parents[1] /
+                  ".github/workflows/gemini-agent-4.yml").read_text(encoding="utf-8")
+        workflow = yaml.load(source, Loader=yaml.BaseLoader)
+        self.assertEqual(
+            workflow["jobs"]["engineer"]["permissions"],
+            {"contents": "write", "pull-requests": "write", "actions": "read"},
+        )
+        self.assertIn(
+            "docs/checkpoints/agent-4-architecture-oss-research-${{ inputs.dispatch_id }}.md",
+            source,
+        )
+        self.assertIn("validate_gemini_dispatch_pr.py --role agent-4", source)
 
 if __name__ == "__main__":
     unittest.main()
