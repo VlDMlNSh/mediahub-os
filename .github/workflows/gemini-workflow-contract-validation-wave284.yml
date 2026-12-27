@@ -23,6 +23,7 @@ jobs:
         run: >-
           go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
           .github/workflows/gemini-batch-dispatch-controller.yml
+          .github/workflows/cloud-pool-gemini-receiver.yml
           .github/workflows/gemini-autonomous-engineering.yml
           .github/workflows/gemini-agent-2.yml
           .github/workflows/gemini-agent-3.yml
@@ -40,6 +41,10 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_gemini_transport_controller_contract.py'
       - name: Run executable child HMAC authorization contracts
         run: python -m unittest discover -s tests -p 'test_gemini_child_signed_dispatch_runtime_contract.py'
+      - name: Run Cloud Pool Gemini bridge envelope adversarial contracts
+        run: python -m unittest discover -s tests -p 'test_cloud_pool_gemini_envelope.py'
+      - name: Run Cloud Pool Gemini receiver security contracts
+        run: python -m unittest discover -s tests -p 'test_cloud_pool_gemini_receiver_contract.py'
       - name: Run controller trigger path coverage contracts
         run: python -m unittest discover -s tests -p 'test_gemini_controller_trigger_path_coverage_contract.py'
       - name: Run dispatch PR provenance adversarial contracts
