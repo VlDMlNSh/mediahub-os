@@ -35,7 +35,11 @@ class ExecutorRoutingPolicyTests(unittest.TestCase):
         self.assertIn("local_claude_only: true", self.router)
 
     def test_cloud_claude_route_is_free_only_and_admission_gated(self):
-        self.assertIn("cloud_claude_runtime: fcc_openrouter_free", self.router)
+        self.assertIn("cloud_claude_runtime: fcc_multi_provider_free", self.router)
+        self.assertIn("cloud_claude_default_provider: gemini", self.router)
+        self.assertIn("  - gemini", self.router)
+        self.assertIn("  - openrouter", self.router)
+        self.assertIn("cloud_claude_gemini_model: gemini-3.5-flash-lite", self.router)
         self.assertIn(
             "cloud_claude_transport: .github/workflows/mediahub-fcc-free-claude-worker.yml",
             self.router,
@@ -45,6 +49,9 @@ class ExecutorRoutingPolicyTests(unittest.TestCase):
         self.assertIn('SOURCE_REF" == "refs/heads/main"', fcc)
         self.assertIn('TRIGGER_ACTOR" == "$REPO_OWNER"', fcc)
         self.assertIn('TARGET_SHA" == "$CURRENT_SHA"', fcc)
+        self.assertIn("vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED", fcc)
+        self.assertIn('model_id="gemini-3.5-flash-lite"', fcc)
+        self.assertIn('export MODEL="gemini/models/${MODEL_ID}"', fcc)
         self.assertIn('endswith(":free")', fcc)
         self.assertIn("@anthropic-ai/claude-code@2.1.282", fcc)
 

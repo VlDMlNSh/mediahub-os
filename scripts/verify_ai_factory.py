@@ -48,7 +48,10 @@ for needle in (
     "  - .github/workflows/gemini-batch-dispatch-controller.yml",
     "  - .github/workflows/mediahub-fcc-free-claude-worker.yml",
     "permitted_cloud_agent_transport_allowlist_only: true",
-    "cloud_claude_runtime: fcc_openrouter_free",
+    "cloud_claude_runtime: fcc_multi_provider_free",
+    "cloud_claude_default_provider: gemini",
+    "cloud_claude_gemini_model: gemini-3.5-flash-lite",
+    "cloud_claude_openrouter_model_policy: concrete_suffix_free",
     "cloud_claude_transport: .github/workflows/mediahub-fcc-free-claude-worker.yml",
     "cloud_claude_free_only: true",
     "local_claude_runtime: fcc_ollama",
@@ -72,6 +75,7 @@ for forbidden in (
     "ANTHROPIC_API_KEY",
     "GEMINI_API_KEY",
     "OPENROUTER_API_KEY",
+    "GEMINI_API_KEY",
     "TABITOKEN_API_KEY",
 ):
     require(forbidden not in router_text, f"router contains unadmitted provider route or credential name: {forbidden}")
@@ -90,11 +94,16 @@ for needle in (
     'TRIGGER_ACTOR" == "$REPO_OWNER"',
     'TARGET_SHA" == "$CURRENT_SHA"',
     "vars.MEDIAHUB_ALLOW_FCC_FREE_CLAUDE",
+    "vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED",
     "secrets.OPENROUTER_API_KEY",
+    "secrets.GEMINI_API_KEY",
+    "vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED",
+    'model_id="gemini-3.5-flash-lite"',
+    'export MODEL="gemini/models/${MODEL_ID}"',
     '"model":"openrouter/free"',
     'endswith(":free")',
     "@anthropic-ai/claude-code@2.1.282",
-    "unset ANTHROPIC_API_KEY MODEL_FALLBACKS",
+    "unset ANTHROPIC_API_KEY MODEL_FALLBACKS GOOGLE_API_KEY",
 ):
     require(needle in fcc_text, f"Claude FCC admission controller missing required gate: {needle}")
 
