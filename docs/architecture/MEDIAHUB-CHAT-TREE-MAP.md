@@ -8062,3 +8062,21 @@ The current continuation is [Wave 301 — Gemini independent schema and governan
 - PR #585 head `85f716005d40fbc03e85762f867eaf235f23629a`: exact-head Astra Verify [39983810741](https://github.com/VlDMlNSh/mediahub-os/actions/runs/39983810741) and Cloud Runtime Validation [39983810755](https://github.com/VlDMlNSh/mediahub-os/actions/runs/39983810755) are now SUCCESS. PR remains Draft/unmerged; zero formal reviews and empty combined status, so integration eligibility is NOT VERIFIED.
 - No Gemini batch dispatch, provider call, secret access, merge, deployment, or qualification. Gemini batch **NOT RUN**; Contour A **NOT ACCEPTED**.
 - Next: repair the stale concurrency contract test, rerun both failing workflows on the exact new PR #583 head, independently review, and re-check governance before any controller dispatch.
+
+
+## Wave 478 — FCC Gemini Free Tier provider route proposal (2026-12-27)
+
+- Report: [Wave 478 FCC Gemini provider route](../checkpoints/MEDIAHUB-FCC-GEMINI-FREE-PROVIDER-WAVE-478-2026-12-27.md).
+- MediaHub PR [#766](https://github.com/VlDMlNSh/mediahub-os/pull/766) adds a gated Gemini provider to the existing FCC worker; OpenRouter :free remains an alternate. This is a proposed, unmerged route.
+- Pinned FCC source 3d2ae2306752dbdf504714a5489bcfcf69b2d04a contains GEMINI_API_KEY binding, Google AI Studio OpenAI-compatible endpoint, and the Gemini provider adapter. Claude Code CLI uses a run-scoped ANTHROPIC_AUTH_TOKEN to authenticate to FCC; FCC uses GEMINI_API_KEY upstream.
+- PR base main 1694cde38c7b7d69baf9676b4908c1bb6e197fbe; source HEAD ae9428e58342a3f6620711d3f80df504fe84ad8f; PR merge-result CI SHA 201b85530891564cb73b19b19498e96d6b167ac6.
+- Seven relevant PR merge-result workflows succeeded: FCC controller 52156576907 (14 contract tests; pinned FCC Gemini adapter/install smoke, managed auth and ECC preflights); Gemini contract 52156576884; AI Factory 52156576876; Astra Verify 52156576933 (12 tests); Astra Cloud Runtime 52156576975 (12 tests); Astra agent 52156576941; provider contract 52156576921. FCC live dispatch/bounded-worker were skipped on PR event.
+- Owner-only no-secret Gemini controller probe comment 8128118371 produced run 52156811545; probe and assertion jobs succeeded, batch admission and child dispatch skipped.
+- PR #766 remains OPEN/DRAFT/UNMERGED with no independent review. Gemini Free Tier project eligibility and Actions secret/variable presence are NOT VERIFIED. The route requires MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED=true before dispatch.
+- No live provider request, secret read, merge, deployment or production mutation.
+- Cloud Pool Preview PASS209 remains READ-ONLY; owner auth, task admission, cross-repo dispatch and executor result persistence are NOT IMPLEMENTED. The MediaHub FCC route is not yet connected to the Pool.
+- Contour A NOT ACCEPTED; Contour B BLOCKED.
+
+## Latest index pointer — Wave 478 (2026-12-27)
+
+The current MediaHub continuation is [Wave 478 — FCC Gemini Free Tier provider route proposal](../checkpoints/MEDIAHUB-FCC-GEMINI-FREE-PROVIDER-WAVE-478-2026-12-27.md). PR #766 is draft/unmerged; no live provider call or Cloud Pool bridge is qualified. Keep independent review, Free Tier attestation, and Cloud Pool authentication/dispatch gates open.
