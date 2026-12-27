@@ -94,12 +94,16 @@ for needle in (
     'TRIGGER_ACTOR" == "$REPO_OWNER"',
     'TARGET_SHA" == "$CURRENT_SHA"',
     "vars.MEDIAHUB_ALLOW_FCC_FREE_CLAUDE",
+    "vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED",
     "secrets.OPENROUTER_API_KEY",
     "secrets.GEMINI_API_KEY",
+    "vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED",
+    'model_id="gemini-3.5-flash-lite"',
+    'export MODEL="gemini/models/${MODEL_ID}"',
     '"model":"openrouter/free"',
     'endswith(":free")',
     "@anthropic-ai/claude-code@2.1.282",
-    "unset ANTHROPIC_API_KEY MODEL_FALLBACKS",
+    "unset ANTHROPIC_API_KEY MODEL_FALLBACKS GOOGLE_API_KEY",
 ):
     require(needle in fcc_text, f"Claude FCC admission controller missing required gate: {needle}")
 
