@@ -51,33 +51,7 @@ jobs:
           ACTUAL_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          PYTHONPATH=bridge-verifier python - <<'PY'
-          import os, sys, uuid
-          from scripts.cloud_pool_gemini_envelope import EnvelopeError, verify_envelope
-          def fail(message):
-              print(f"::error::{message}", file=sys.stderr)
-              raise SystemExit(2)
-          expected=os.environ.get("EXPECTED_ACTOR","")
-          if not expected or os.environ.get("ACTUAL_ACTOR") != expected or os.environ.get("TRIGGERING_ACTOR") != expected:
-              fail("GitHub App actor is not the configured bridge issuer.")
-          if os.environ.get("ACTUAL_REF") != "refs/heads/main" or os.environ.get("ACTUAL_REPOSITORY") != "VlDMlNSh/mediahub-os":
-              fail("Receiver must execute from trusted MediaHub main.")
-          try:
-              envelope=verify_envelope(os.environ.get("ENVELOPE_JSON",""), os.environ.get("BRIDGE_HMAC_KEY",""))
-          except EnvelopeError as exc:
-              fail(f"Cloud Pool envelope rejected: {exc}")
-          task=envelope["task"]
-          delimiter="CLOUD_POOL_TASK_"+str(uuid.uuid4())
-          while delimiter in task["instructions"]:
-              delimiter="CLOUD_POOL_TASK_"+str(uuid.uuid4())
-          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
-              out.write(f"target_sha={task['target_sha']}\n")
-              out.write(f"task_id={task['task_id']}\n")
-              out.write(f"attempt_id={task['attempt_id']}\n")
-              out.write(f"dispatch_id={envelope['dispatch_id']}\n")
-              out.write(f"lease_generation={task['lease_generation']}\n")
-              out.write(f"instructions<<{delimiter}\n{task['instructions']}\n{delimiter}\n")
-          print("Signed Cloud Pool envelope verified; provider and checkout credentials were not used by verifier.")
+          PYTHONPATH=bridge-verifier python bridge-verifier/scripts/cloud_pool_gemini_receiver.py
 
       - name: Checkout Cloud Pool at the envelope-pinned immutable SHA
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
