@@ -35,7 +35,11 @@ class ExecutorRoutingPolicyTests(unittest.TestCase):
         self.assertIn("local_claude_only: true", self.router)
 
     def test_cloud_claude_route_is_free_only_and_admission_gated(self):
-        self.assertIn("cloud_claude_runtime: fcc_openrouter_free", self.router)
+        self.assertIn("cloud_claude_runtime: fcc_multi_provider_free", self.router)
+        self.assertIn("cloud_claude_default_provider: gemini", self.router)
+        self.assertIn("  - gemini", self.router)
+        self.assertIn("  - openrouter", self.router)
+        self.assertIn("cloud_claude_gemini_model: gemini-3.5-flash-lite", self.router)
         self.assertIn(
             "cloud_claude_transport: .github/workflows/mediahub-fcc-free-claude-worker.yml",
             self.router,
