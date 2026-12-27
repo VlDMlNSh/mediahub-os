@@ -5,6 +5,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/cloud-pool-gemini-receiver.yml"
+ENTRYPOINT = ROOT / "scripts/cloud_pool_gemini_receiver.py"
 
 
 class CloudPoolGeminiReceiverContractTests(unittest.TestCase):
@@ -12,6 +13,16 @@ class CloudPoolGeminiReceiverContractTests(unittest.TestCase):
     def setUpClass(cls):
         cls.source = WORKFLOW.read_text(encoding="utf-8")
         cls.workflow = yaml.load(cls.source, Loader=yaml.BaseLoader)
+
+    def test_receiver_entrypoint_enforces_actor_and_envelope_before_output(self):
+        source = ENTRYPOINT.read_text(encoding="utf-8")
+        self.assertIn("verify_envelope(", source)
+        self.assertIn("ACTUAL_ACTOR", source)
+        self.assertIn("TRIGGERING_ACTOR", source)
+        self.assertIn("ACTUAL_REF", source)
+        self.assertIn("target_sha=", source)
+        self.assertIn("lease_generation=", source)
+        self.assertIn("instructions<<", source)
 
     def test_only_manual_api_dispatch_is_accepted_on_trusted_main(self):
         self.assertEqual(set(self.workflow["on"]), {"workflow_dispatch"})
