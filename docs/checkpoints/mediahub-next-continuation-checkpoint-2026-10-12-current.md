@@ -2849,3 +2849,18 @@ Canonical map: https://github.com/VlDMlNSh/mediahub-os/blob/docs/mediahub-chat-t
 - Current-source reconciliation was appended to Bootstrap and transport policy on this canonical documentation branch. Previous Cloud Pool audit claim of an unauthorized Option B reversal is explicitly superseded by the new correction report.
 - Next: obtain independent security review of current main controller/HMAC/secret boundaries; verify effective secret/variable metadata and token permissions without reading values; verify governance and exact-main CI; only then consider authorized controller launch.
 - Canonical map: https://github.com/VlDMlNSh/mediahub-os/blob/docs/mediahub-chat-tree-map-20261012/docs/architecture/MEDIAHUB-CHAT-TREE-MAP.md
+
+
+## Wave 478 — FCC Gemini Free Tier provider route proposal (2026-12-27)
+
+- Report: [Wave 478 FCC Gemini provider route](MEDIAHUB-FCC-GEMINI-FREE-PROVIDER-WAVE-478-2026-12-27.md); map: [MEDIAHUB-CHAT-TREE-MAP.md](../architecture/MEDIAHUB-CHAT-TREE-MAP.md).
+- PR #766 OPEN/DRAFT/UNMERGED. Base main SHA 1694cde38c7b7d69baf9676b4908c1bb6e197fbe; source HEAD ae9428e58342a3f6620711d3f80df504fe84ad8f; PR merge-result SHA 201b85530891564cb73b19b19498e96d6b167ac6.
+- Pinned FCC 3d2ae2306752dbdf504714a5489bcfcf69b2d04a contains GEMINI_API_KEY binding and the Gemini provider adapter. Claude Code CLI authenticates to FCC with a run-scoped internal token; FCC uses GEMINI_API_KEY upstream.
+- Added Gemini gemini-3.5-flash-lite route; retained OpenRouter :free alternate. Gemini requires MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED=true and existing FCC opt-in. Only selected provider secret enters isolated worker.
+- Seven relevant PR merge-result workflows SUCCESS: FCC controller 52156576907 (14 contract tests passed; pinned adapter, managed auth and ECC preflights success); Gemini contract 52156576884; AI Factory 52156576876; Astra Verify 52156576933 (12 tests); Astra Cloud Runtime 52156576975 (12 tests); Astra agent 52156576941; provider contract 52156576921.
+- Live FCC/Gemini dispatch and provider inference NOT RUN. Dispatch-gate/bounded-worker skipped on PR event. No secrets read, provider calls, deployment, merge or production mutation.
+- Gemini controller no-secret /probe comment 8128118371; run 52156811545, probe and assertion success; child dispatch skipped.
+- Independent PR #766 review NOT VERIFIED; secret presence and Google project Free Tier eligibility NOT VERIFIED.
+- Cloud Pool Preview PASS209 remains READ-ONLY; owner authentication, task admission, cross-repository dispatch and result persistence NOT IMPLEMENTED.
+- Contour A NOT ACCEPTED; Contour B BLOCKED.
+- Next: independent security review; verify free-tier/no-billing attestation; bounded owner-gated FCC/Gemini smoke after merge; implement secure Cloud Pool bridge.
