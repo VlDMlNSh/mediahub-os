@@ -17,7 +17,7 @@ on:
           - openrouter
         default: gemini
       confirm:
-        description: "Explicitly authorize one bounded run through the free-only OpenRouter router"
+        description: "Explicitly authorize one bounded run through the selected free-only FCC provider route"
         required: true
         type: boolean
         default: false
@@ -66,6 +66,15 @@ jobs:
           uv sync --locked --no-dev
           uv run --locked fcc-server --version
           uv run --locked python -c "from importlib.metadata import distribution; d=distribution('free-claude-code'); names={e.name for e in d.entry_points}; assert {'fcc-server', 'fcc-claude'} <= names"
+
+      - name: Verify pinned FCC Gemini provider adapter
+        working-directory: fcc
+        run: |
+          set -euo pipefail
+          grep -Fq 'credential_env="GEMINI_API_KEY"' src/free_claude_code/config/provider_catalog.py
+          grep -Fq 'GEMINI_DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta/openai/"' src/free_claude_code/config/provider_catalog.py
+          grep -Fq '"gemini": _load_gemini' src/free_claude_code/providers/runtime/factory.py
+          echo "Pinned FCC Gemini provider, credential binding and OpenAI-compatible endpoint verified."
 
       - name: Confirm no provider or paid credential was used
         run: |
@@ -346,7 +355,7 @@ jobs:
           set -euo pipefail
           [[ "$GEMINI_FREE_TIER_CONFIRMED" == "true" ]] || { echo "Gemini free-tier attestation is missing; fail closed."; exit 1; }
           model_id="gemini-3.5-flash-lite"
-          printf 'selected_model=%s\\nroute=gemini\\nworkflow_run_id=%s\\nworkflow_run_attempt=%s\\ntarget_sha=%s\\n' "$model_id" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$RUNNER_TEMP/mediahub-free-route-metadata.txt"
+          printf 'selected_model=%s\nroute=gemini\nworkflow_run_id=%s\nworkflow_run_attempt=%s\ntarget_sha=%s\n' "$model_id" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$RUNNER_TEMP/mediahub-free-route-metadata.txt"
           echo "model_id=$model_id" >> "$GITHUB_OUTPUT"
           echo "smoke_marker=MEDIAHUB_FCC_GEMINI_FREE_ROUTE_OK" >> "$GITHUB_OUTPUT"
           echo "Gemini Free Tier route selected; no provider credential value or account metadata was read."
