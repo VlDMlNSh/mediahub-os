@@ -25,6 +25,7 @@ class GeminiControllerTriggerPathCoverageTests(unittest.TestCase):
             "tests/test_cloud_pool_gemini_envelope.py",
             "docs/architecture/CLOUD-POOL-GEMINI-BRIDGE-ENVELOPE-CONTRACT.md",
             ".github/workflows/cloud-pool-gemini-receiver.yml",
+            "scripts/cloud_pool_gemini_receiver.py",
             "tests/test_cloud_pool_gemini_receiver_contract.py",
         }
         self.assertTrue(required.issubset(paths), f"controller probe path filter missing: {sorted(required - paths)}")
