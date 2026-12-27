@@ -4,6 +4,10 @@ import os
 import sys
 import uuid
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from scripts.cloud_pool_gemini_envelope import EnvelopeError, verify_envelope
 
 
