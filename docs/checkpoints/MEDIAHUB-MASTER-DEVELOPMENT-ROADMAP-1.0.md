@@ -5489,3 +5489,12 @@ Status: **OWNER-DIRECTED TARGET REQUIREMENT / GOVERNANCE, IMPLEMENTATION AND RUN
 - Controller run [39971768646](https://github.com/VlDMlNSh/mediahub-os/actions/runs/39971768646) failed after Agent 1 succeeded and Agents 2/3 failed their branch/PR creation postconditions. Their artifacts have verified digests but responses claiming an active PR conflict with failed tool telemetry. Existing branch names confirm collision risk from multiple queued /next comments. PR #584 remains open, no review, exact-head Astra Verify/Cloud Runtime conclusions `action_required`; CI **NOT VERIFIED**.
 - Local FCC is **BLOCKED** because effective config has `PROXY_AUTH_ENABLED=false`; unauthenticated requests are not rejected. Direct Ollama Llama inference is not FCC-routed executor qualification. Owner authorization is required to add the exact LaunchAgent plist to the SentinelX writable allowlist before persistent changes.
 - Next engineering work: fix unique branch naming/idempotency and reconcile queued controller runs before another batch; independently review current cloud admission code before any provider call; after owner-approved local config update, verify unauthenticated 401 and authenticated 200 on FCC. No merge/qualification/acceptance inferred from empty or `action_required` checks.
+
+
+## Wave 478 — FCC Gemini Free Tier route proposal (2026-12-27)
+
+- MediaHub PR #766 proposes a multi-provider FCC route with Gemini gemini-3.5-flash-lite as default and OpenRouter :free as an explicit alternate. It reuses the pinned FCC Gemini adapter and the existing provider registry; no new dependencies.
+- PR merge-result CI succeeded across seven relevant workflows. FCC contract tests: 14 passed; Astra Verify: 12 passed; Astra Cloud Runtime: 12 passed. The FCC live worker was skipped on PR event; no provider inference occurred.
+- Route admission requires owner opt-in and MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED=true. Actual secret presence and project free-tier/no-billing eligibility remain NOT VERIFIED. PR #766 is OPEN/DRAFT/UNMERGED with independent review outstanding.
+- Cloud Pool Preview PASS209 remains read-only; task admission, owner authentication and cross-repository executor bridge remain unimplemented.
+- Do not claim provider qualification or Cloud Pool integration from static CI. Contour A NOT ACCEPTED; Contour B BLOCKED.
