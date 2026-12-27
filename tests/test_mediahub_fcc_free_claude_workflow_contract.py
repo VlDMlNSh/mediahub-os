@@ -165,3 +165,10 @@ def test_gemini_route_uses_registry_free_tier_model_and_secret_name_only() -> No
     assert "MEDIAHUB_FCC_GEMINI_FREE_ROUTE_OK" in source
     assert "MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED" in source
     assert "paid_fallback: false" in Path(".github/ai/model-router.yml").read_text(encoding="utf-8")
+
+def test_pinned_fcc_source_exposes_the_gemini_provider_adapter() -> None:
+    source = WORKFLOW.read_text(encoding="utf-8")
+    assert "Verify pinned FCC Gemini provider adapter" in source
+    assert 'credential_env="GEMINI_API_KEY"' in source
+    assert 'GEMINI_DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta/openai/"' in source
+    assert '"gemini": _load_gemini' in source
