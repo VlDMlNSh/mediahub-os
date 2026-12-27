@@ -50,7 +50,7 @@ class CloudPoolGeminiReceiverContractTests(unittest.TestCase):
         self.assertLess(verify_index, checkout_index)
         self.assertLess(verify_index, execute_index)
         verifier = steps[verify_index]
-        self.assertIn("CLOUD_POOL_GEMINI_BRIDGE_HMAC_KEY", verifier["env"])
+        self.assertIn("secrets.CLOUD_POOL_GEMINI_BRIDGE_HMAC_KEY", verifier["env"]["BRIDGE_HMAC_KEY"])
         self.assertNotIn("GEMINI_API_KEY", verifier["env"])
         self.assertNotIn("CLOUD_POOL_GITHUB_TOKEN", verifier["env"])
 
