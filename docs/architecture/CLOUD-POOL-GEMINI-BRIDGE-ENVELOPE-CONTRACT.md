@@ -63,9 +63,17 @@ The verifier uses constant-time \`hmac.compare_digest\`, rejects duplicate JSON 
 
 Cloud Pool must not mint an envelope until trusted default-branch code authenticates the exact owner-authored top-level \`/next\` comment on Issue #96, durably admits the task, acquires the current lease/fencing generation, and pins the target SHA. It must use the source comment ID as an idempotency key and reconcile ambiguous dispatch outcomes before retry. Caller-supplied workflow names, refs, prompts, commands, permissions, model names and credential selectors are prohibited.
 
-## Receiver obligations — NOT IMPLEMENTED
+## Receiver implementation — PASS389, IMPLEMENTED BUT DISABLED
 
-The trusted MediaHub controller must require the expected GitHub App actor, trusted \`main\` ref, an explicit bridge-enable gate, and a valid envelope before any child dispatch. It must dispatch only the fixed Agent 1 child, pass task/attempt/lease provenance through to the child, checkout the Cloud Pool repository at the envelope target SHA using a narrowly scoped Cloud Pool token, and return run/job/artifact SHA-256 evidence. The child must not inherit Cloud Pool provider credentials; the Gemini provider key remains in MediaHub Actions secrets.
+The trusted MediaHub workflow `.github/workflows/cloud-pool-gemini-receiver.yml` accepts only `workflow_dispatch` on the MediaHub `main` ref. Its job is fail-closed unless all conditions match: `CLOUD_POOL_GEMINI_BRIDGE_ENABLED=true`, a non-empty `CLOUD_POOL_GEMINI_BRIDGE_ACTOR`, and both `github.actor` and `github.triggering_actor` equal that configured actor. The actor is intended to be the dedicated Cloud Pool GitHub App identity, not a human/manual caller.
+
+Before any Cloud Pool checkout or provider credential is mapped, `scripts/cloud_pool_gemini_receiver.py` checks the trusted repository/ref and actor and verifies the HMAC envelope using `CLOUD_POOL_GEMINI_BRIDGE_HMAC_KEY`. It then exposes only the immutable target SHA and task/attempt/dispatch/lease provenance plus the bounded task instructions. The workflow checks out `VlDMlNSh/developer-cloud-pool` at that exact SHA using the separate `CLOUD_POOL_GITHUB_TOKEN`, then runs the existing official Gemini CLI action with MediaHub's `GEMINI_API_KEY`. The executor is fixed to Agent 1; the Cloud Pool token must be narrowly scoped to the Cloud Pool repository with only the permissions needed to create a branch/PR and read required context. Artifact upload is enabled by the action.
+
+The receiver is **not operationally enabled**: no actor variable or bridge enable flag has been configured or verified, no bridge HMAC or Cloud Pool checkout credential has been provisioned/read, no sender exists, and no workflow dispatch/provider call was performed. A blank/unset gate prevents the job from running. There is not yet a Cloud Pool result collector or durable run/job/artifact reconciliation.
+
+## Sender obligations — NOT IMPLEMENTED
+
+Cloud Pool must not mint or dispatch an envelope until trusted default-branch code authenticates the exact owner-authored top-level `/next` comment on Issue #96, durably admits the task, acquires the current lease/fencing generation, and pins the target SHA. It must use the source comment ID as an idempotency key and reconcile ambiguous dispatch outcomes before retry. The sender must invoke only the fixed MediaHub receiver workflow on `main`; caller-supplied workflow names, refs, prompts, commands, permissions, model names and credential selectors are prohibited.
 
 ## Qualification boundary
 
