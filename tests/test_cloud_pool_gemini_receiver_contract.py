@@ -37,6 +37,7 @@ class CloudPoolGeminiReceiverContractTests(unittest.TestCase):
     def test_bridge_gate_and_exact_app_actor_fail_closed(self):
         condition = self.workflow["jobs"]["verify_and_execute"]["if"]
         self.assertIn("CLOUD_POOL_GEMINI_BRIDGE_ENABLED == 'true'", condition)
+        self.assertIn("MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED == 'true'", condition)
         self.assertIn("CLOUD_POOL_GEMINI_BRIDGE_ACTOR != ''", condition)
         self.assertIn("github.actor == vars.CLOUD_POOL_GEMINI_BRIDGE_ACTOR", condition)
         self.assertIn("github.triggering_actor == vars.CLOUD_POOL_GEMINI_BRIDGE_ACTOR", condition)
@@ -66,6 +67,8 @@ class CloudPoolGeminiReceiverContractTests(unittest.TestCase):
         steps = self.workflow["jobs"]["verify_and_execute"]["steps"]
         execute = next(step for step in steps if step.get("name", "").startswith("Execute the single"))
         self.assertIn("secrets.GEMINI_API_KEY", execute["with"]["gemini_api_key"])
+        self.assertEqual(execute["with"]["gemini_model"], "gemini-3.5-flash-lite")
+        self.assertNotIn("vars.GEMINI_MODEL", execute["with"]["gemini_model"])
         self.assertIn("CLOUD_POOL_GITHUB_TOKEN", execute["env"]["GITHUB_TOKEN"])
         self.assertIn("upload_artifacts: 'true'", self.source)
         self.assertIn("exactly one bounded engineering task", execute["with"]["prompt"])
