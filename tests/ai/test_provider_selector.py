@@ -49,6 +49,9 @@ class ExecutorRoutingPolicyTests(unittest.TestCase):
         self.assertIn('SOURCE_REF" == "refs/heads/main"', fcc)
         self.assertIn('TRIGGER_ACTOR" == "$REPO_OWNER"', fcc)
         self.assertIn('TARGET_SHA" == "$CURRENT_SHA"', fcc)
+        self.assertIn("vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED", fcc)
+        self.assertIn('model_id="gemini-3.5-flash-lite"', fcc)
+        self.assertIn('export MODEL="gemini/models/${MODEL_ID}"', fcc)
         self.assertIn('endswith(":free")', fcc)
         self.assertIn("@anthropic-ai/claude-code@2.1.282", fcc)
 
