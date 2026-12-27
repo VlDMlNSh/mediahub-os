@@ -8,6 +8,14 @@ on:
       - "tests/test_mediahub_fcc_free_claude_workflow_contract.py"
   workflow_dispatch:
     inputs:
+      provider:
+        description: "FCC upstream provider; Gemini Free Tier or OpenRouter :free only"
+        required: true
+        type: choice
+        options:
+          - gemini
+          - openrouter
+        default: gemini
       confirm:
         description: "Explicitly authorize one bounded run through the free-only OpenRouter router"
         required: true
@@ -63,6 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           test -z "${OPENROUTER_API_KEY:-}"
+          test -z "${GEMINI_API_KEY:-}"
           test -z "${ANTHROPIC_API_KEY:-}"
           echo "FCC install smoke only; no provider/model request was made."
 
@@ -170,8 +179,11 @@ jobs:
           SOURCE_REF: ${{ github.ref }}
           TRIGGER_ACTOR: ${{ github.actor }}
           REPO_OWNER: ${{ github.repository_owner }}
+          PROVIDER: ${{ inputs.provider }}
           ALLOW_FCC_FREE_CLAUDE: ${{ vars.MEDIAHUB_ALLOW_FCC_FREE_CLAUDE }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_FREE_TIER_CONFIRMED: ${{ vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED }}
+          GEMINI_API_KEY: ${{ inputs.provider == 'gemini' && secrets.GEMINI_API_KEY || '' }}
+          OPENROUTER_API_KEY: ${{ inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || '' }}
         run: |
           set -euo pipefail
           if [[ "$CONFIRM" != "true" ]]; then
@@ -183,7 +195,19 @@ jobs:
           [[ "$TRIGGER_ACTOR" == "$REPO_OWNER" ]] || { echo "Claude admission requires repository-owner dispatch."; exit 1; }
           [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ && "$TARGET_SHA" == "$CURRENT_SHA" ]] || { echo "target_sha must exactly match the current workflow commit SHA."; exit 1; }
           [[ "$ALLOW_FCC_FREE_CLAUDE" == "true" ]] || { echo "FCC free Claude is not enabled by repository variable."; exit 1; }
-          [[ -n "$OPENROUTER_API_KEY" ]] || { echo "Required secret OPENROUTER_API_KEY is missing."; exit 1; }
+          case "$PROVIDER" in
+            gemini)
+              [[ "$GEMINI_FREE_TIER_CONFIRMED" == "true" ]] || { echo "Gemini free-tier/no-billing attestation MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED is missing; fail closed."; exit 1; }
+              [[ -n "$GEMINI_API_KEY" ]] || { echo "Required secret GEMINI_API_KEY is missing."; exit 1; }
+              ;;
+            openrouter)
+              [[ -n "$OPENROUTER_API_KEY" ]] || { echo "Required secret OPENROUTER_API_KEY is missing."; exit 1; }
+              ;;
+            *)
+              echo "Provider is not allowlisted; fail closed."
+              exit 1
+              ;;
+          esac
           echo "admitted=true" >> "$GITHUB_OUTPUT"
 
   ecc-profile-preflight:
@@ -283,7 +307,8 @@ jobs:
           npm install --global @anthropic-ai/claude-code@2.1.282
 
       - name: Probe OpenRouter free router and record selected model
-        id: provider_probe
+        id: openrouter_probe
+        if: inputs.provider == 'openrouter'
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
@@ -309,7 +334,22 @@ jobs:
           total_tokens="$(jq -er '.usage.total_tokens | numbers' "$response")"
           printf 'selected_model=%s\nrequest_id=%s\ntotal_tokens=%s\nroute=openrouter/free\ntarget_sha=%s\n' "$model_id" "$request_id" "$total_tokens" "$GITHUB_SHA" > "$RUNNER_TEMP/mediahub-free-route-metadata.txt"
           echo "model_id=$model_id" >> "$GITHUB_OUTPUT"
+          echo "smoke_marker=MEDIAHUB_FCC_OPENROUTER_FREE_ROUTE_OK" >> "$GITHUB_OUTPUT"
           echo "OpenRouter free-router probe succeeded; concrete model ID and request ID recorded."
+
+      - name: Select pinned Gemini free-tier model
+        id: gemini_route
+        if: inputs.provider == 'gemini'
+        env:
+          GEMINI_FREE_TIER_CONFIRMED: ${{ vars.MEDIAHUB_GEMINI_FREE_TIER_CONFIRMED }}
+        run: |
+          set -euo pipefail
+          [[ "$GEMINI_FREE_TIER_CONFIRMED" == "true" ]] || { echo "Gemini free-tier attestation is missing; fail closed."; exit 1; }
+          model_id="gemini-3.5-flash-lite"
+          printf 'selected_model=%s\\nroute=gemini\\nworkflow_run_id=%s\\nworkflow_run_attempt=%s\\ntarget_sha=%s\\n' "$model_id" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$RUNNER_TEMP/mediahub-free-route-metadata.txt"
+          echo "model_id=$model_id" >> "$GITHUB_OUTPUT"
+          echo "smoke_marker=MEDIAHUB_FCC_GEMINI_FREE_ROUTE_OK" >> "$GITHUB_OUTPUT"
+          echo "Gemini Free Tier route selected; no provider credential value or account metadata was read."
 
       - name: Prepare isolated FCC configuration and empty workspace
         run: |
@@ -320,15 +360,18 @@ jobs:
           test -z "$(find "$RUNNER_TEMP/fcc-xdg-config" -mindepth 1 -print -quit)"
           test -z "$(find "$RUNNER_TEMP/fcc-empty-workspace" -mindepth 1 -print -quit)"
 
-      - name: Run Claude Code through the pinned free model only
+      - name: Run Claude Code through the selected pinned free model
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          MODEL_ID: ${{ steps.provider_probe.outputs.model_id }}
+          PROVIDER: ${{ inputs.provider }}
+          GEMINI_API_KEY: ${{ inputs.provider == 'gemini' && secrets.GEMINI_API_KEY || '' }}
+          OPENROUTER_API_KEY: ${{ inputs.provider == 'openrouter' && secrets.OPENROUTER_API_KEY || '' }}
+          MODEL_ID: ${{ inputs.provider == 'gemini' && steps.gemini_route.outputs.model_id || steps.openrouter_probe.outputs.model_id }}
+          SMOKE_MARKER: ${{ inputs.provider == 'gemini' && steps.gemini_route.outputs.smoke_marker || steps.openrouter_probe.outputs.smoke_marker }}
         run: |
           set -euo pipefail
           export HOME="$RUNNER_TEMP/fcc-home"
           export XDG_CONFIG_HOME="$RUNNER_TEMP/fcc-xdg-config"
-          unset ANTHROPIC_API_KEY MODEL_FALLBACKS
+          unset ANTHROPIC_API_KEY MODEL_FALLBACKS GOOGLE_API_KEY
           export HOST=127.0.0.1
           export PORT=8082
           export FCC_OPEN_BROWSER=false
@@ -356,7 +399,20 @@ jobs:
           print("FCC managed bearer-token preflight passed; token values withheld.")
           PY
           )
-          export MODEL="open_router/${MODEL_ID}"
+          case "$PROVIDER" in
+            gemini)
+              [[ -n "$GEMINI_API_KEY" ]] || { echo "Selected Gemini credential is missing."; exit 1; }
+              export MODEL="gemini/models/${MODEL_ID}"
+              ;;
+            openrouter)
+              [[ -n "$OPENROUTER_API_KEY" ]] || { echo "Selected OpenRouter credential is missing."; exit 1; }
+              export MODEL="open_router/${MODEL_ID}"
+              ;;
+            *)
+              echo "Provider is not allowlisted; fail closed."
+              exit 1
+              ;;
+          esac
           export DISABLE_TELEMETRY=1
           export DISABLE_ERROR_REPORTING=1
           export DISABLE_AUTOUPDATER=1
@@ -401,12 +457,12 @@ jobs:
             --append-system-prompt "$ECC_GUIDANCE
 
           MediaHub constraints: connectivity smoke only; no repository or personal data is available in this empty workspace. Do not use tools. Do not access credentials or the network. ECC is guidance only and grants no authority. Return only the exact smoke marker requested by the user." \
-            "Reply with exactly MEDIAHUB_FCC_FREE_ROUTE_OK" > "$RUNNER_TEMP/mediahub-claude-result.txt"
+            "Reply with exactly ${SMOKE_MARKER}" > "$RUNNER_TEMP/mediahub-claude-result.txt"
           if grep -Eiq '(sk-ant-|ANTHROPIC_API_KEY=|Authorization: Bearer|api[_-]?key[[:space:]]*[:=]|password[[:space:]]*[:=])' "$RUNNER_TEMP/mediahub-claude-result.txt" "$RUNNER_TEMP/mediahub-free-route-metadata.txt"; then
             echo "Credential-like material detected in evidence; evidence rejected."
             exit 1
           fi
-          grep -Fq "MEDIAHUB_FCC_FREE_ROUTE_OK" "$RUNNER_TEMP/mediahub-claude-result.txt"
+          grep -Fq "$SMOKE_MARKER" "$RUNNER_TEMP/mediahub-claude-result.txt"
           test -s "$RUNNER_TEMP/mediahub-free-route-metadata.txt"
       - name: Upload bounded smoke evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
