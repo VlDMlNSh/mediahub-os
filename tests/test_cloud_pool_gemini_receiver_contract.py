@@ -1,7 +1,17 @@
 """Security contract for the Cloud Pool Issue #96 Gemini receiver workflow."""
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+import json
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
 import yaml
+
+from scripts.cloud_pool_gemini_envelope import canonical_payload
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/cloud-pool-gemini-receiver.yml"
@@ -23,6 +33,76 @@ class CloudPoolGeminiReceiverContractTests(unittest.TestCase):
         self.assertIn("target_sha=", source)
         self.assertIn("lease_generation=", source)
         self.assertIn("instructions<<", source)
+
+
+    def test_entrypoint_accepts_valid_synthetic_envelope_and_exports_provenance(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        key = "receiver-contract-test-key-at-least-32-bytes"
+        envelope = {
+            "schema_version": 1,
+            "issuer": "VlDMlNSh/developer-cloud-pool",
+            "audience": "VlDMlNSh/mediahub-os",
+            "source": {"repository": "VlDMlNSh/developer-cloud-pool", "issue_number": 96, "comment_id": 8123456789},
+            "dispatch_id": "123e4567-e89b-42d3-a456-426614174000",
+            "task": {
+                "task_id": "223e4567-e89b-42d3-a456-426614174000",
+                "attempt_id": "323e4567-e89b-42d3-a456-426614174000",
+                "lease_generation": 9,
+                "target_repository": "VlDMlNSh/developer-cloud-pool",
+                "target_sha": "b" * 40,
+                "executor_role": "gemini-agent-1",
+                "instructions": "Inspect the admitted task and create one bounded draft PR."
+            },
+            "issued_at": (now - timedelta(seconds=5)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "expires_at": (now + timedelta(minutes=4)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        envelope["signature"] = hmac.new(key.encode(), canonical_payload(envelope), hashlib.sha256).hexdigest()
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "github-output"
+            env = {
+                **os.environ,
+                "EXPECTED_ACTOR": "cloud-pool-bridge[bot]",
+                "ACTUAL_ACTOR": "cloud-pool-bridge[bot]",
+                "TRIGGERING_ACTOR": "cloud-pool-bridge[bot]",
+                "ACTUAL_REF": "refs/heads/main",
+                "ACTUAL_REPOSITORY": "VlDMlNSh/mediahub-os",
+                "ENVELOPE_JSON": json.dumps(envelope),
+                "BRIDGE_HMAC_KEY": key,
+                "GITHUB_OUTPUT": str(output),
+            }
+            result = subprocess.run(
+                [sys.executable, str(ENTRYPOINT)], cwd=ROOT, env=env,
+                text=True, capture_output=True, timeout=5, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            exported = output.read_text(encoding="utf-8")
+            self.assertIn("target_sha=" + "b" * 40, exported)
+            self.assertIn("task_id=223e4567-e89b-42d3-a456-426614174000", exported)
+            self.assertIn("attempt_id=323e4567-e89b-42d3-a456-426614174000", exported)
+            self.assertIn("lease_generation=9", exported)
+            self.assertIn("Inspect the admitted task", exported)
+
+    def test_entrypoint_rejects_wrong_actor_before_envelope_processing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "github-output"
+            env = {
+                **os.environ,
+                "EXPECTED_ACTOR": "cloud-pool-bridge[bot]",
+                "ACTUAL_ACTOR": "untrusted-user",
+                "TRIGGERING_ACTOR": "untrusted-user",
+                "ACTUAL_REF": "refs/heads/main",
+                "ACTUAL_REPOSITORY": "VlDMlNSh/mediahub-os",
+                "ENVELOPE_JSON": "not-json",
+                "BRIDGE_HMAC_KEY": "test-key-not-used",
+                "GITHUB_OUTPUT": str(output),
+            }
+            result = subprocess.run(
+                [sys.executable, str(ENTRYPOINT)], cwd=ROOT, env=env,
+                text=True, capture_output=True, timeout=5, check=False,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("GitHub App actor is not the configured bridge issuer", result.stderr)
+            self.assertFalse(output.exists())
 
     def test_only_manual_api_dispatch_is_accepted_on_trusted_main(self):
         self.assertEqual(set(self.workflow["on"]), {"workflow_dispatch"})
